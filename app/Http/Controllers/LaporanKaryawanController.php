@@ -308,17 +308,50 @@ class LaporanKaryawanController extends Controller
                 // Index: 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10
                 
                 $data = [
-                    'hari' => trim($row[0] ?? ''),
-                    'tanggal' => trim($row[1] ?? ''),
-                    'nama' => trim($row[2] ?? ''),
-                    'instansi' => trim($row[3] ?? ''),
-                    'jam_masuk' => trim($row[4] ?? ''),
-                    'waktu_mulai_kegiatan' => trim($row[5] ?? ''),
-                    'jenis_kegiatan' => trim($row[6] ?? ''),
-                    'deskripsi_kegiatan' => trim($row[7] ?? ''),
-                    'waktu_selesai_kegiatan' => trim($row[8] ?? ''),
-                    'alamat_tujuan' => trim($row[9] ?? ''),
+                    'hari' => trim((string)($row[0] ?? '')),
+                    'tanggal' => $row[1] ?? '',
+                    'nama' => trim((string)($row[2] ?? '')),
+                    'instansi' => trim((string)($row[3] ?? '')),
+                    'jam_masuk' => $row[4] ?? '',
+                    'jenis_kegiatan' => trim((string)($row[6] ?? '')),
+                    'deskripsi_kegiatan' => trim((string)($row[7] ?? '')),
+                    'waktu_selesai_kegiatan' => $row[8] ?? '',
+                    'alamat_tujuan' => trim((string)($row[9] ?? '')),
                 ];
+
+                // Normalize Tanggal: Excel serial number -> Y-m-d, else parse string
+                $rawTanggal = $row[1] ?? '';
+                if ($rawTanggal !== '' && $rawTanggal !== null) {
+                    try {
+                        if (is_numeric($rawTanggal)) {
+                            $data['tanggal'] = \PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject($rawTanggal)->format('Y-m-d');
+                        } else {
+                            $data['tanggal'] = \Carbon\Carbon::parse(trim((string)$rawTanggal))->format('Y-m-d');
+                        }
+                    } catch (\Throwable $e) {
+                        $data['tanggal'] = trim((string)$rawTanggal);
+                    }
+                } else {
+                    $data['tanggal'] = '';
+                }
+
+                // Normalize time columns (Jam Masuk, Waktu Mulai, Waktu Selesai): Excel serial -> H:i:s
+                foreach (['jam_masuk' => 4, 'waktu_mulai_kegiatan' => 5, 'waktu_selesai_kegiatan' => 8] as $key => $col) {
+                    $raw = $row[$col] ?? '';
+                    if ($raw !== '' && $raw !== null) {
+                        try {
+                            if (is_numeric($raw)) {
+                                $data[$key] = \PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject($raw)->format('H:i:s');
+                            } else {
+                                $data[$key] = \Carbon\Carbon::parse(trim((string)$raw))->format('H:i:s');
+                            }
+                        } catch (\Throwable $e) {
+                            $data[$key] = trim((string)$raw);
+                        }
+                    } else {
+                        $data[$key] = '';
+                    }
+                }
 
                 // Basic validation
                 if (!$data['hari'] || !$data['tanggal'] || !$data['nama'] || !$data['instansi'] || !$data['jam_masuk']) {
@@ -348,36 +381,35 @@ class LaporanKaryawanController extends Controller
                     $data['jenis_kegiatan'] = $validJenis[$jenisKegiatanLower];
                 }
 
-                // Calculate Duration
+                // Calculate Duration: gabung tanggal + waktu agar satu hari, presisi 6 desimal (sesuai seeder/prediksi)
                 $durasiWaktu = 0;
-                if ($data['waktu_mulai_kegiatan'] && $data['waktu_selesai_kegiatan']) {
+                if ($data['tanggal'] && $data['waktu_mulai_kegiatan'] && $data['waktu_selesai_kegiatan']) {
                     try {
-                        // Handle Excel time format or string format
-                        $waktuMulai = \Carbon\Carbon::parse($data['waktu_mulai_kegiatan']);
-                        $waktuSelesai = \Carbon\Carbon::parse($data['waktu_selesai_kegiatan']);
-                        
+                        $waktuMulai = \Carbon\Carbon::parse($data['tanggal'] . ' ' . $data['waktu_mulai_kegiatan']);
+                        $waktuSelesai = \Carbon\Carbon::parse($data['tanggal'] . ' ' . $data['waktu_selesai_kegiatan']);
                         if ($waktuSelesai->lt($waktuMulai)) {
                             $waktuSelesai->addDay();
                         }
-                        
                         $diffInMinutes = $waktuMulai->diffInMinutes($waktuSelesai);
-                        $durasiWaktu = round($diffInMinutes / 60, 2);
+                        $durasiWaktu = round($diffInMinutes / 60, 6);
                     } catch (\Exception $e) {
                         $durasiWaktu = 0;
                     }
                 }
 
-                // Format times and dates for database
+                // Pastikan format simpan: tanggal Y-m-d, waktu H:i:s (sama seperti seeder)
                 try {
+                    if ($data['tanggal']) {
+                        $data['tanggal'] = \Carbon\Carbon::parse($data['tanggal'])->format('Y-m-d');
+                    }
                     if ($data['waktu_mulai_kegiatan']) {
-                        $data['waktu_mulai_kegiatan'] = \Carbon\Carbon::parse($data['waktu_mulai_kegiatan'])->format('H:i');
+                        $data['waktu_mulai_kegiatan'] = \Carbon\Carbon::parse($data['waktu_mulai_kegiatan'])->format('H:i:s');
                     }
                     if ($data['waktu_selesai_kegiatan']) {
-                        $data['waktu_selesai_kegiatan'] = \Carbon\Carbon::parse($data['waktu_selesai_kegiatan'])->format('H:i');
+                        $data['waktu_selesai_kegiatan'] = \Carbon\Carbon::parse($data['waktu_selesai_kegiatan'])->format('H:i:s');
                     }
-                    if ($data['tanggal']) {
-                        // Try to parse various date formats (e.g., 01-01-2025 or 2025-01-01)
-                        $data['tanggal'] = \Carbon\Carbon::parse($data['tanggal'])->format('Y-m-d');
+                    if ($data['jam_masuk']) {
+                        $data['jam_masuk'] = \Carbon\Carbon::parse($data['jam_masuk'])->format('H:i:s');
                     }
                 } catch (\Exception $e) {
                     $errors[] = "Baris " . ($index + 2) . ": Format Tanggal atau Waktu tidak valid (" . $e->getMessage() . ").";

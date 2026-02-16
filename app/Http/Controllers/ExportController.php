@@ -59,7 +59,12 @@ class ExportController extends Controller
             
             // Get data for this kelompok
             $karyawans = \App\Models\Karyawan::where('kelompok_id', $kelompokId)->get();
-            $laporanKaryawans = LaporanKaryawan::where('kelompok_id', $kelompokId)->get();
+            // Urutan sama dengan data sumber (tanggal naik, waktu mulai naik) agar Excel = aplikasi/seeder
+            $laporanKaryawans = LaporanKaryawan::where('kelompok_id', $kelompokId)
+                ->orderBy('tanggal', 'asc')
+                ->orderBy('waktu_mulai_kegiatan', 'asc')
+                ->orderBy('id', 'asc')
+                ->get();
             $jobPekerjaans = collect(); // Empty collection (tidak digunakan)
             
             $spreadsheet = new Spreadsheet();
@@ -90,9 +95,11 @@ class ExportController extends Controller
             // Get data for this kelompok - Pastikan mengambil data terbaru dengan orderBy
             // Query langsung dari database tanpa cache untuk memastikan data terbaru
             $karyawans = \App\Models\Karyawan::where('kelompok_id', $kelompok->id)->get();
+            // Urutan sama dengan data sumber (tanggal naik, waktu mulai naik) agar Excel = aplikasi/seeder
             $laporanKaryawans = LaporanKaryawan::where('kelompok_id', $kelompok->id)
-                ->orderBy('tanggal', 'desc')
-                ->orderBy('created_at', 'desc')
+                ->orderBy('tanggal', 'asc')
+                ->orderBy('waktu_mulai_kegiatan', 'asc')
+                ->orderBy('id', 'asc')
                 ->get();
             $jobPekerjaans = collect(); // Empty collection (tidak digunakan)
             
@@ -283,12 +290,12 @@ class ExportController extends Controller
             $sheet->setCellValue('B' . $row, $laporan->hari . ' / ' . $laporan->tanggal->format('Y-m-d'));
             $sheet->setCellValue('C' . $row, $laporan->nama);
             $sheet->setCellValue('D' . $row, $laporan->instansi);
-            $sheet->setCellValue('E' . $row, $laporan->jam_masuk);
-            $sheet->setCellValue('F' . $row, !empty($laporan->waktu_mulai_kegiatan) ? Carbon::parse($laporan->waktu_mulai_kegiatan)->format('H:i') : '-');
+            $sheet->setCellValue('E' . $row, $this->formatTimeForExcel($laporan->jam_masuk));
+            $sheet->setCellValue('F' . $row, !empty($laporan->waktu_mulai_kegiatan) ? $this->formatTimeForExcel($laporan->waktu_mulai_kegiatan) : '-');
             $sheet->setCellValue('G' . $row, $laporan->jenis_kegiatan ?? '-');
             $sheet->setCellValue('H' . $row, $laporan->deskripsi_kegiatan ?? '-');
-            $sheet->setCellValue('I' . $row, !empty($laporan->waktu_selesai_kegiatan) ? Carbon::parse($laporan->waktu_selesai_kegiatan)->format('H:i') : '-');
-            $sheet->setCellValue('J' . $row, number_format((float)($laporan->durasi_waktu ?? 0), 2) . ' jam');
+            $sheet->setCellValue('I' . $row, !empty($laporan->waktu_selesai_kegiatan) ? $this->formatTimeForExcel($laporan->waktu_selesai_kegiatan) : '-');
+            $sheet->setCellValue('J' . $row, number_format((float)($laporan->durasi_waktu ?? 0), 6) . ' jam');
             $sheet->setCellValue('K' . $row, $laporan->alamat_tujuan ?? '-');
             $sheet->setCellValue('L' . $row, $laporan->file_path ? 'Ada File' : '-');
             $row++;
@@ -306,6 +313,18 @@ class ExportController extends Controller
         }
     }
     
+    /** Format waktu ke string H:i:s agar Excel menampilkan sama dengan data (mis. 08:19:22). */
+    private function formatTimeForExcel($value): string
+    {
+        if (empty($value)) {
+            return '-';
+        }
+        $parsed = $value instanceof \Carbon\Carbon
+            ? $value
+            : Carbon::parse($value);
+        return $parsed->format('H:i:s');
+    }
+
     private function setTableBorders($sheet, $range)
     {
         $sheet->getStyle($range)->getBorders()->getAllBorders()

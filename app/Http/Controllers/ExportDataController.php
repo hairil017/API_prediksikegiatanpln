@@ -73,7 +73,7 @@ class ExportDataController extends Controller
             $kelompoks = Kelompok::orderBy('nama_kelompok', 'asc')->get();
             $karyawans = Karyawan::all();
             // Pastikan mengambil semua data laporan terbaru dengan eager loading kelompok
-            $laporanKaryawans = LaporanKaryawan::with(['kelompok'])->orderBy('tanggal', 'desc')->orderBy('created_at', 'desc')->get();
+            $laporanKaryawans = LaporanKaryawan::with(['kelompok'])->orderBy('tanggal', 'asc')->orderBy('waktu_mulai_kegiatan', 'asc')->orderBy('id', 'asc')->get();
             // Job Pekerjaan tidak digunakan karena hanya ada input laporan
             $jobPekerjaans = collect(); // Empty collection
             $spreadsheet = new Spreadsheet();
@@ -118,7 +118,12 @@ class ExportDataController extends Controller
             
             // Get data for this kelompok - Pastikan mengambil data terbaru
             $karyawans = Karyawan::where('kelompok_id', $kelompokId)->get();
-            $laporanKaryawans = LaporanKaryawan::where('kelompok_id', $kelompokId)->orderBy('tanggal', 'desc')->orderBy('created_at', 'desc')->get();
+            // Urutan sama dengan data sumber (tanggal naik, waktu mulai naik) agar Excel = aplikasi/seeder
+            $laporanKaryawans = LaporanKaryawan::where('kelompok_id', $kelompokId)
+                ->orderBy('tanggal', 'asc')
+                ->orderBy('waktu_mulai_kegiatan', 'asc')
+                ->orderBy('id', 'asc')
+                ->get();
             // Job Pekerjaan tidak digunakan karena hanya ada input laporan
             $jobPekerjaans = collect(); // Empty collection
             $spreadsheet = new Spreadsheet();
@@ -298,12 +303,12 @@ class ExportDataController extends Controller
             $sheet->setCellValue('F' . $row, $laporan->kelompok->nama_kelompok ?? '-');
             $sheet->setCellValue('G' . $row, $laporan->instansi);
             $sheet->setCellValue('H' . $row, $laporan->jabatan ?? '-');
-            $sheet->setCellValue('I' . $row, $laporan->jam_masuk);
-            $sheet->setCellValue('J' . $row, !empty($laporan->waktu_mulai_kegiatan) ? Carbon::parse($laporan->waktu_mulai_kegiatan)->format('H:i') : '-');
+            $sheet->setCellValue('I' . $row, $this->formatTimeForExcel($laporan->jam_masuk));
+            $sheet->setCellValue('J' . $row, !empty($laporan->waktu_mulai_kegiatan) ? $this->formatTimeForExcel($laporan->waktu_mulai_kegiatan) : '-');
             $sheet->setCellValue('K' . $row, $laporan->jenis_kegiatan ?? '-');
             $sheet->setCellValue('L' . $row, $laporan->deskripsi_kegiatan ?? '-');
-            $sheet->setCellValue('M' . $row, !empty($laporan->waktu_selesai_kegiatan) ? Carbon::parse($laporan->waktu_selesai_kegiatan)->format('H:i') : '-');
-            $sheet->setCellValue('N' . $row, number_format((float)($laporan->durasi_waktu ?? 0), 2) . ' jam');
+            $sheet->setCellValue('M' . $row, !empty($laporan->waktu_selesai_kegiatan) ? $this->formatTimeForExcel($laporan->waktu_selesai_kegiatan) : '-');
+            $sheet->setCellValue('N' . $row, number_format((float)($laporan->durasi_waktu ?? 0), 6) . ' jam');
             $sheet->setCellValue('O' . $row, $laporan->alamat_tujuan ?? '-');
             $sheet->setCellValue('P' . $row, $laporan->dokumentasi ?? '-');
             $sheet->setCellValue('Q' . $row, $laporan->created_at->format('Y-m-d H:i:s'));
@@ -422,12 +427,12 @@ class ExportDataController extends Controller
             $sheet->setCellValue('B' . $row, $laporan->hari . ' / ' . $laporan->tanggal->format('Y-m-d'));
             $sheet->setCellValue('C' . $row, $laporan->nama);
             $sheet->setCellValue('D' . $row, $laporan->instansi);
-            $sheet->setCellValue('E' . $row, $laporan->jam_masuk);
-            $sheet->setCellValue('F' . $row, !empty($laporan->waktu_mulai_kegiatan) ? Carbon::parse($laporan->waktu_mulai_kegiatan)->format('H:i') : '-');
+            $sheet->setCellValue('E' . $row, $this->formatTimeForExcel($laporan->jam_masuk));
+            $sheet->setCellValue('F' . $row, !empty($laporan->waktu_mulai_kegiatan) ? $this->formatTimeForExcel($laporan->waktu_mulai_kegiatan) : '-');
             $sheet->setCellValue('G' . $row, $laporan->jenis_kegiatan ?? '-');
             $sheet->setCellValue('H' . $row, $laporan->deskripsi_kegiatan ?? '-');
-            $sheet->setCellValue('I' . $row, !empty($laporan->waktu_selesai_kegiatan) ? Carbon::parse($laporan->waktu_selesai_kegiatan)->format('H:i') : '-');
-            $sheet->setCellValue('J' . $row, number_format((float)($laporan->durasi_waktu ?? 0), 2) . ' jam');
+            $sheet->setCellValue('I' . $row, !empty($laporan->waktu_selesai_kegiatan) ? $this->formatTimeForExcel($laporan->waktu_selesai_kegiatan) : '-');
+            $sheet->setCellValue('J' . $row, number_format((float)($laporan->durasi_waktu ?? 0), 6) . ' jam');
             $sheet->setCellValue('K' . $row, $laporan->alamat_tujuan ?? '-');
             $sheet->setCellValue('L' . $row, $laporan->file_path ? 'Ada File' : '-');
             $row++;
@@ -445,6 +450,18 @@ class ExportDataController extends Controller
         }
     }
     
+    /** Format waktu ke string H:i:s agar Excel menampilkan sama dengan data (mis. 08:19:22). */
+    private function formatTimeForExcel($value): string
+    {
+        if (empty($value)) {
+            return '-';
+        }
+        $parsed = $value instanceof \Carbon\Carbon
+            ? $value
+            : Carbon::parse($value);
+        return $parsed->format('H:i:s');
+    }
+
     private function setTableBorders($sheet, $range)
     {
         $sheet->getStyle($range)->getBorders()->getAllBorders()
@@ -498,8 +515,9 @@ class ExportDataController extends Controller
             // Gunakan query langsung untuk memastikan data terbaru terambil
             $kelompokKaryawans = Karyawan::where('kelompok_id', $kelompokId)->get();
             $kelompokLaporans = LaporanKaryawan::where('kelompok_id', $kelompokId)
-                ->orderBy('tanggal', 'desc')
-                ->orderBy('created_at', 'desc')
+                ->orderBy('tanggal', 'asc')
+                ->orderBy('waktu_mulai_kegiatan', 'asc')
+                ->orderBy('id', 'asc')
                 ->get();
             
             $sheet->setCellValue('A' . $currentRow, 'Jumlah Karyawan: ' . $kelompokKaryawans->count());
@@ -543,12 +561,12 @@ class ExportDataController extends Controller
                 $sheet->setCellValue('C' . $currentRow, $laporan->hari . ' / ' . $laporan->tanggal->format('Y-m-d'));
                 $sheet->setCellValue('D' . $currentRow, $laporan->nama);
                 $sheet->setCellValue('E' . $currentRow, $laporan->instansi);
-                $sheet->setCellValue('F' . $currentRow, $laporan->jam_masuk);
-                $sheet->setCellValue('G' . $currentRow, !empty($laporan->waktu_mulai_kegiatan) ? Carbon::parse($laporan->waktu_mulai_kegiatan)->format('H:i') : '-');
+                $sheet->setCellValue('F' . $currentRow, $this->formatTimeForExcel($laporan->jam_masuk));
+                $sheet->setCellValue('G' . $currentRow, !empty($laporan->waktu_mulai_kegiatan) ? $this->formatTimeForExcel($laporan->waktu_mulai_kegiatan) : '-');
                 $sheet->setCellValue('H' . $currentRow, $laporan->jenis_kegiatan ?? '-');
                 $sheet->setCellValue('I' . $currentRow, $laporan->deskripsi_kegiatan ?? '-');
-                $sheet->setCellValue('J' . $currentRow, !empty($laporan->waktu_selesai_kegiatan) ? Carbon::parse($laporan->waktu_selesai_kegiatan)->format('H:i') : '-');
-                $sheet->setCellValue('K' . $currentRow, number_format((float)($laporan->durasi_waktu ?? 0), 2) . ' jam');
+                $sheet->setCellValue('J' . $currentRow, !empty($laporan->waktu_selesai_kegiatan) ? $this->formatTimeForExcel($laporan->waktu_selesai_kegiatan) : '-');
+                $sheet->setCellValue('K' . $currentRow, number_format((float)($laporan->durasi_waktu ?? 0), 6) . ' jam');
                 $sheet->setCellValue('L' . $currentRow, $laporan->alamat_tujuan ?? '-');
                 $sheet->setCellValue('M' . $currentRow, $laporan->file_path ? 'Ada File' : '-');
                 $currentRow++;

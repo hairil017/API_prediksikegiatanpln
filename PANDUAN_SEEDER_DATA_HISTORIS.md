@@ -15,6 +15,7 @@ Seeder ini akan membuat data historis kegiatan lapangan untuk 3 kelompok dari pe
 Jalankan seeder kelompok terlebih dahulu:
 ```bash
 php artisan db:seed --class=PlnGalesongSeeder
+php artisan db:seed --class=PerbaikanMeteranKelompok1ManualSeeder
 ```
 
 ### Langkah 2: Jalankan Seeder Data Historis

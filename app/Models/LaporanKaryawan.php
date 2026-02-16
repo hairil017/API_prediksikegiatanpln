@@ -35,7 +35,7 @@ class LaporanKaryawan extends Model
         'id' => 'string',
         'tanggal' => 'date',
         'kelompok_id' => 'string',
-        'durasi_waktu' => 'decimal:2',
+        'durasi_waktu' => 'decimal:6', // 6 desimal agar prediksi Holt-Winters akurat (sesuai data manual, mis. 0.558056)
     ];
 
     /**
