@@ -316,15 +316,12 @@ class PrediksiController extends Controller
         // MAPE hanya dari data testing (20%) – tidak dari seluruh dataset
         $mape = $this->calculateMAPE($historicalData, $result['forecasts'], $testingStartIdx, $testingCount);
 
-        // Rata-rata forecast = (Σ seluruh Fₜ data testing) ÷ jumlah record testing.
-        // Contoh referensi: 106 record → testing = No. 86–106 (21 record); Total Fₜ = 8,406 jam → 8,406 ÷ 21 = 0,4003 jam → 24,02 menit.
-        // Full decimal tanpa pembulatan sebelum rata-rata; konversi ke menit hanya saat tampilan.
-        $displayForecast = $result['nextForecast'];
-        if ($testingCount > 0 && $testingStartIdx >= 0) {
-            $testingForecasts = array_slice($result['forecasts'], $testingStartIdx, $testingCount);
-            $sumFtTesting = array_sum($testingForecasts);
-            $displayForecast = max(0.0, $sumFtTesting / $testingCount);
-        }
+        // Rata-rata forecast (prediksi jam/menit): F̄ = Σ Ft ÷ n, dengan n = seluruh data (t=1 sampai n).
+        // Contoh: 106 data → F̄ = Σ Ft ÷ 106 = 0,3464 jam → 0,3464 × 60 = 20,78 menit.
+        // MAPE tetap dihitung dari 20% data testing saja.
+        $allForecasts = $result['forecasts'];
+        $totalN = count($allForecasts);
+        $displayForecast = $totalN > 0 ? max(0.0, array_sum($allForecasts) / $totalN) : $result['nextForecast'];
 
         return [
             'success' => true,
@@ -446,7 +443,7 @@ class PrediksiController extends Controller
             ]);
             $results[] = [
                 'jenis_kegiatan' => $norm,
-                'prediksi_jam' => round($pred['nextForecast'], 6), // full precision agar konversi ke menit ≈ 24,02 (0,4003 jam)
+                'prediksi_jam' => round($pred['nextForecast'], 6), // full precision agar konversi ke menit ≈ 20,78 (F̄ dari seluruh data)
                 'tanggal_prediksi' => $tanggalPrediksi->format('Y-m-d'),
                 'mape' => round($pred['mape'], 2),
                 'waktu_generate' => $waktu->format('H:i'),
@@ -489,7 +486,7 @@ class PrediksiController extends Controller
             $waktu = Carbon::parse($p->waktu_generate)->setTimezone('Asia/Makassar');
             $results[] = [
                 'jenis_kegiatan' => $norm,
-                'prediksi_jam' => round((float) $p->prediksi_jam, 6), // full precision agar tampilan menit ≈ 24,02
+                'prediksi_jam' => round((float) $p->prediksi_jam, 6), // full precision agar tampilan menit ≈ 20,78
                 'tanggal_prediksi' => $p->tanggal_prediksi->format('Y-m-d'),
                 'mape' => round($p->mape ?? 0, 2),
                 'waktu_generate' => $waktu->format('H:i'),

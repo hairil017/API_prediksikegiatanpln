@@ -99,250 +99,31 @@
         </div>
     </div>
 
-    <!-- Charts Row -->
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 mb-6 sm:mb-8">
-        <!-- Monthly Reports Trend -->
-        <div class="bg-white rounded-xl shadow-lg p-4 sm:p-6 border border-gray-200 overflow-hidden">
-            <div class="flex items-center justify-between mb-6">
-                <div class="flex items-center space-x-3">
-                    <div class="p-2 bg-gradient-to-br from-blue-500 to-blue-600 rounded-lg">
-                        <i data-lucide="trending-up" class="w-5 h-5 text-white"></i>
-                    </div>
-                    <div>
-                        <h3 class="text-lg sm:text-xl font-bold text-gray-900">Trend Laporan Bulanan</h3>
-                        <p class="text-xs text-gray-500">Grafik perkembangan laporan</p>
-                    </div>
-                </div>
-            </div>
-            <div class="chart-container relative" style="height: 300px; min-height: 300px;">
-                <canvas id="monthlyReportsChart"></canvas>
-                <div x-show="loading" class="absolute inset-0 flex items-center justify-center bg-white/80 backdrop-blur-sm">
-                    <div class="text-center">
-                        <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mb-2"></div>
-                        <p class="text-sm text-gray-600">Memuat chart...</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Group Performance -->
-        <div class="bg-white rounded-xl shadow-lg p-4 sm:p-6 border border-gray-200 overflow-hidden">
-            <div class="flex items-center justify-between mb-6">
-                <div class="flex items-center space-x-3">
-                    <div class="p-2 bg-gradient-to-br from-purple-500 to-purple-600 rounded-lg">
-                        <i data-lucide="bar-chart-3" class="w-5 h-5 text-white"></i>
-                    </div>
-                    <div>
-                        <h3 class="text-lg sm:text-xl font-bold text-gray-900">Performa Kelompok</h3>
-                        <p class="text-xs text-gray-500">Perbandingan performa kelompok</p>
-                    </div>
-                </div>
-            </div>
-            <div class="chart-container relative" style="height: 300px; min-height: 300px;">
-                <canvas id="groupPerformanceChart"></canvas>
-                <div x-show="loading" class="absolute inset-0 flex items-center justify-center bg-white/80 backdrop-blur-sm">
-                    <div class="text-center">
-                        <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-purple-600 mb-2"></div>
-                        <p class="text-sm text-gray-600">Memuat chart...</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
 document.addEventListener('alpine:init', () => {
     Alpine.data('adminDashboard', () => ({
         stats: @json($stats ?? []),
-        chartData: @json($chartData ?? []),
         systemHealth: {},
         currentTime: '',
         loading: false,
-        charts: {},
         
         async init() {
             this.updateTime();
             setInterval(() => this.updateTime(), 1000);
             
-            // Wait for DOM to be fully ready
             await new Promise(resolve => setTimeout(resolve, 200));
-            
             await this.loadStats();
-            await this.loadChartData();
             
-            // Auto refresh every 5 minutes
             setInterval(() => {
                 this.refreshData();
             }, 300000);
         },
         
         async loadStats() {
-            // Data sudah di-load dari controller, tidak perlu fetch lagi
             console.log('Stats loaded from controller:', this.stats);
             this.systemHealth = this.stats.system_health || { status: 'excellent', completion_rate: 100 };
-        },
-        
-        async loadChartData() {
-            try {
-                console.log('Chart data loaded from controller:', this.chartData);
-                
-                // Destroy existing charts before creating new ones
-                if (this.charts.monthly) {
-                    this.charts.monthly.destroy();
-                    this.charts.monthly = null;
-                }
-                if (this.charts.group) {
-                    this.charts.group.destroy();
-                    this.charts.group = null;
-                }
-                
-                // Wait a bit for DOM to be ready
-                await new Promise(resolve => setTimeout(resolve, 100));
-                
-                this.initializeCharts(this.chartData);
-            } catch (error) {
-                console.error('Error loading chart data:', error);
-            }
-        },
-        
-        initializeCharts(data) {
-            if (!data) {
-                console.error('Chart data is not available');
-                return;
-            }
-            
-            const chartOptions = {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: {
-                        display: false
-                    },
-                    tooltip: {
-                        enabled: true,
-                        backgroundColor: 'rgba(0, 0, 0, 0.8)',
-                        padding: 10,
-                        titleFont: {
-                            size: 14,
-                            weight: 'bold'
-                        },
-                        bodyFont: {
-                            size: 12
-                        }
-                    }
-                }
-            };
-            
-            // Monthly Reports Chart
-            const monthlyCtx = document.getElementById('monthlyReportsChart');
-            if (monthlyCtx && data.monthly_reports) {
-                try {
-                    this.charts.monthly = new Chart(monthlyCtx, {
-                        type: 'line',
-                        data: data.monthly_reports,
-                        options: {
-                            ...chartOptions,
-                            scales: {
-                                y: {
-                                    beginAtZero: true,
-                                    ticks: {
-                                        precision: 0
-                                    },
-                                    grid: {
-                                        color: 'rgba(0, 0, 0, 0.05)'
-                                    }
-                                },
-                                x: {
-                                    ticks: {
-                                        maxRotation: 45,
-                                        minRotation: 45,
-                                        font: {
-                                            size: 11
-                                        }
-                                    },
-                                    grid: {
-                                        display: false
-                                    }
-                                }
-                            },
-                            elements: {
-                                point: {
-                                    radius: 4,
-                                    hoverRadius: 6
-                                },
-                                line: {
-                                    borderWidth: 2
-                                }
-                            }
-                        }
-                    });
-                    console.log('Monthly reports chart initialized successfully');
-                } catch (error) {
-                    console.error('Error initializing monthly reports chart:', error);
-                }
-            } else {
-                console.warn('Monthly reports chart container or data not found');
-            }
-            
-            // Group Performance Chart
-            const groupCtx = document.getElementById('groupPerformanceChart');
-            if (groupCtx && data.group_performance) {
-                try {
-                    this.charts.group = new Chart(groupCtx, {
-                        type: 'bar',
-                        data: data.group_performance,
-                        options: {
-                            ...chartOptions,
-                            scales: {
-                                y: {
-                                    beginAtZero: true,
-                                    ticks: {
-                                        precision: 0
-                                    },
-                                    grid: {
-                                        color: 'rgba(0, 0, 0, 0.05)'
-                                    }
-                                },
-                                x: {
-                                    ticks: {
-                                        maxRotation: 45,
-                                        minRotation: 45,
-                                        font: {
-                                            size: 11
-                                        }
-                                    },
-                                    grid: {
-                                        display: false
-                                    }
-                                }
-                            },
-                            elements: {
-                                bar: {
-                                    borderRadius: 4,
-                                    borderSkipped: false
-                                }
-                            }
-                        }
-                    });
-                    console.log('Group performance chart initialized successfully');
-                } catch (error) {
-                    console.error('Error initializing group performance chart:', error);
-                }
-            } else {
-                console.warn('Group performance chart container or data not found');
-            }
-            
-            // Handle window resize for charts
-            window.addEventListener('resize', () => {
-                Object.values(this.charts).forEach(chart => {
-                    if (chart) {
-                        chart.resize();
-                    }
-                });
-            });
         },
         
         async refreshData() {
