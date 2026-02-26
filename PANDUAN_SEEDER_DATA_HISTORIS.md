@@ -16,6 +16,7 @@ Jalankan seeder kelompok terlebih dahulu:
 ```bash
 php artisan db:seed --class=PlnGalesongSeeder
 php artisan db:seed --class=PerbaikanMeteranKelompok1ManualSeeder
+php artisan db:seed --class=PerbaikanMeteranKelompok1BaharuddinMallombasiSeeder
 ```
 
 ### Langkah 2: Jalankan Seeder Data Historis

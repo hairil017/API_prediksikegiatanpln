@@ -38,7 +38,7 @@ class PrediksiController extends Controller
 
     /** Parameter default Holt-Winters (α, β, γ) – Kelompok 1 Perbaikan Meteran */
     private const ALPHA_DEFAULT = 0.3;
-    private const BETA_DEFAULT = 0.7;
+    private const BETA_DEFAULT = 0.4;
     private const GAMMA_DEFAULT = 0.1;
 
     // ==================== NORMALISASI & DATA ====================
@@ -213,7 +213,7 @@ class PrediksiController extends Controller
 
     private function findBestParameters(array $data, int $period = 12): array
     {
-        $best = ['alpha' => 0.4, 'beta' => 0.3, 'gamma' => 0.3];
+        $best = ['alpha' => 0.3, 'beta' => 0.4, 'gamma' => 0.1];
         $n = count($data);
         if ($n < 4) {
             return $best;
@@ -316,12 +316,9 @@ class PrediksiController extends Controller
         // MAPE hanya dari data testing (20%) – tidak dari seluruh dataset
         $mape = $this->calculateMAPE($historicalData, $result['forecasts'], $testingStartIdx, $testingCount);
 
-        // Rata-rata forecast (prediksi jam/menit): F̄ = Σ Ft ÷ n, dengan n = seluruh data (t=1 sampai n).
-        // Contoh: 106 data → F̄ = Σ Ft ÷ 106 = 0,3464 jam → 0,3464 × 60 = 20,78 menit.
-        // MAPE tetap dihitung dari 20% data testing saja.
-        $allForecasts = $result['forecasts'];
-        $totalN = count($allForecasts);
-        $displayForecast = $totalN > 0 ? max(0.0, array_sum($allForecasts) / $totalN) : $result['nextForecast'];
+        // Prediksi yang ditampilkan = F₉₈ = L₉₇ + T₉₇ + S₉₇ (forecast untuk record berikutnya), bukan rata-rata F̄.
+        // Contoh Kelompok 1 Perbaikan Meteran: F₉₈ = 0,365551 jam ≈ 21,93 menit (21 menit 56 detik), MAPE 7,31%.
+        $displayForecast = max(0.0, $result['nextForecast']);
 
         return [
             'success' => true,
@@ -443,7 +440,7 @@ class PrediksiController extends Controller
             ]);
             $results[] = [
                 'jenis_kegiatan' => $norm,
-                'prediksi_jam' => round($pred['nextForecast'], 6), // full precision agar konversi ke menit ≈ 20,78 (F̄ dari seluruh data)
+                'prediksi_jam' => round($pred['nextForecast'], 6), // F₉₈ (L₉₇+T₉₇+S₉₇) → tampilan ≈ 21,93 menit untuk K1 Perbaikan Meteran
                 'tanggal_prediksi' => $tanggalPrediksi->format('Y-m-d'),
                 'mape' => round($pred['mape'], 2),
                 'waktu_generate' => $waktu->format('H:i'),
@@ -486,7 +483,7 @@ class PrediksiController extends Controller
             $waktu = Carbon::parse($p->waktu_generate)->setTimezone('Asia/Makassar');
             $results[] = [
                 'jenis_kegiatan' => $norm,
-                'prediksi_jam' => round((float) $p->prediksi_jam, 6), // full precision agar tampilan menit ≈ 20,78
+                'prediksi_jam' => round((float) $p->prediksi_jam, 6), // F₉₈ (jam) → tampilan menit, e.g. 21,93
                 'tanggal_prediksi' => $p->tanggal_prediksi->format('Y-m-d'),
                 'mape' => round($p->mape ?? 0, 2),
                 'waktu_generate' => $waktu->format('H:i'),

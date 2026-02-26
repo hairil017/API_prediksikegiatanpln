@@ -521,6 +521,79 @@
             </div>
         </div>
     </div>
+    <!-- Modal Import Excel -->
+    <div x-show="showImportModal" 
+         x-transition
+         x-cloak
+         class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-3 sm:p-4 backdrop-blur-sm"
+         @click.self="showImportModal = false"
+         @keydown.escape="showImportModal = false">
+        <div class="bg-white rounded-xl shadow-2xl p-4 sm:p-6 w-full max-w-lg transform transition-all">
+            <div class="flex items-center justify-between mb-6 pb-4 border-b border-gray-200">
+                <div class="flex items-center space-x-3">
+                    <div class="p-2 bg-green-100 rounded-lg">
+                        <i data-lucide="file-up" class="w-5 h-5 text-green-600"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-bold text-gray-900">Import Data Laporan</h3>
+                        <p class="text-sm text-gray-500">Unggah file Excel untuk import massal</p>
+                    </div>
+                </div>
+                <button @click="showImportModal = false" 
+                        class="text-gray-400 hover:text-gray-600 p-2 rounded-lg hover:bg-gray-100 transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            
+            <div class="mb-6">
+                <div class="p-4 bg-blue-50 border border-blue-200 rounded-lg mb-4">
+                    <h4 class="text-sm font-bold text-blue-800 mb-2 flex items-center">
+                        <i data-lucide="info" class="w-4 h-4 mr-2"></i>
+                        Ketentuan Format Excel:
+                    </h4>
+                    <ul class="text-xs text-blue-700 space-y-1 list-disc list-inside">
+                        <li>Kolom berurutan: Hari, Tanggal, Nama, Instansi, Jam Masuk, Waktu Mulai, Jenis Kegiatan, Deskripsi, Waktu Selesai, Alamat, Dokumentasi.</li>
+                        <li>Deskripsi wajib diisi jika Jenis Kegiatan = "Jenis Kegiatan lainnya".</li>
+                        <li>Durasi akan dihitung otomatis oleh sistem.</li>
+                    </ul>
+                </div>
+
+                <label class="block text-sm font-semibold text-gray-700 mb-2">Pilih File Excel</label>
+                <div class="border-2 border-dashed border-gray-300 rounded-xl p-6 text-center hover:border-green-400 hover:bg-green-50 transition-all cursor-pointer"
+                     @click="$refs.importFileInput.click()">
+                    <input type="file" 
+                           x-ref="importFileInput"
+                           @change="importFile = $event.target.files[0]"
+                           accept=".xlsx,.xls,.csv"
+                           class="hidden">
+                    <div x-show="!importFile">
+                        <i data-lucide="upload-cloud" class="w-10 h-10 text-gray-400 mx-auto mb-2"></i>
+                        <p class="text-sm text-gray-600">Klik untuk pilih file (.xlsx, .xls, .csv)</p>
+                    </div>
+                    <div x-show="importFile" class="flex items-center justify-center space-x-2">
+                        <i data-lucide="file-check" class="w-6 h-6 text-green-600"></i>
+                        <span class="text-sm font-medium text-gray-900" x-text="importFile?.name"></span>
+                        <button @click.stop="importFile = null" class="text-red-500 hover:text-red-700">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="flex justify-end space-x-3">
+                <button @click="showImportModal = false"
+                        class="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-all">
+                    Batal
+                </button>
+                <button @click="handleImport()"
+                        :disabled="!importFile || importLoading"
+                        class="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-all disabled:opacity-50 flex items-center">
+                    <i x-show="importLoading" data-lucide="loader-2" class="w-4 h-4 mr-2 animate-spin"></i>
+                    <span x-text="importLoading ? 'Memproses...' : 'Proses Import'"></span>
+                </button>
+            </div>
+        </div>
+    </div>
 
     <!-- Data Table -->
     <div class="bg-white rounded-xl shadow-lg overflow-hidden border border-gray-200">
@@ -536,6 +609,16 @@
                     </div>
                 </div>
                 <div class="flex items-center space-x-2">
+                    <a href="/api/laporan-karyawan/template" 
+                       class="px-4 py-2 bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200 transition-colors flex items-center space-x-2 shadow-sm">
+                        <i data-lucide="download" class="w-4 h-4"></i>
+                        <span class="hidden sm:inline">Download Template</span>
+                    </a>
+                    <button @click="showImportModal = true" 
+                            class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center space-x-2 shadow-md hover:shadow-lg">
+                        <i data-lucide="file-up" class="w-4 h-4"></i>
+                        <span class="hidden sm:inline">Import Excel</span>
+                    </button>
                     <button @click="loadLaporans()" 
                             class="px-4 py-2 bg-white border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors flex items-center space-x-2 shadow-sm">
                         <i data-lucide="refresh-cw" class="w-4 h-4"></i>

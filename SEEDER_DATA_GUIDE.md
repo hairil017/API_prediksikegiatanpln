@@ -20,6 +20,7 @@ Untuk menjalankan seeder lengkap (kelompok, karyawan, user, dan data laporan):
 
 ```bash
 php artisan db:seed --class=SetupKelompokDanDataSeeder
+php artisan db:seed --class=PerbaikanMeteranKelompok1BaharuddinMallombasiSeeder
 ```
 
 Seeder ini akan membuat:
