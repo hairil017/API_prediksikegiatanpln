@@ -580,19 +580,19 @@
   <div class="step-box">
     <div class="step-title">Contoh: Record No. 1 — Durasi 0:18:13</div>
     <div class="formula-box" style="margin:0;">
-      <div class="formula-line">= 0 + (18 ÷ 60) + (13 ÷ 3600) = 0,303611 jam → Y₁ = <span class="result">0,303617</span></div>
+      <div class="formula-line">= 0 + (18 ÷ 60) + (13 ÷ 3600) = 0,303611 jam → Y₁ = <span class="result">0,303611</span></div>
     </div>
   </div>
   <div class="step-box">
     <div class="step-title">Contoh: Record No. 2 — Durasi 0:18:56</div>
     <div class="formula-box" style="margin:0;">
-      <div class="formula-line">= 0 + (18 ÷ 60) + (56 ÷ 3600) = 0,315556 jam → Y₂ = <span class="result">0,315617</span></div>
+      <div class="formula-line">= 0 + (18 ÷ 60) + (56 ÷ 3600) = 0,315556 jam → Y₂ = <span class="result">0,315556</span></div>
     </div>
   </div>
 
   <div class="explain-box">
     <strong>Penjelasan Nilai:</strong>
-    <p>Konversi ke jam desimal diperlukan karena algoritma Holt-Winters membutuhkan data numerik kontinu. Format jam desimal memudahkan perhitungan matematis seperti rata-rata, tren, dan komponen seasonal. Sebagai contoh, durasi Record No. 1 (0:18:13 = 18 menit 13 detik) menjadi 0,303617 jam; Record No. 2 (0:18:56) menjadi 0,315617 jam. Seluruh 97 record dari data seeder PerbaikanMeteranKelompok1BaharuddinMallombasiSeeder dikonversi dengan cara yang sama sebelum dimasukkan ke dalam model.</p>
+    <p>Konversi ke jam desimal diperlukan karena algoritma Holt-Winters membutuhkan data numerik kontinu. Format jam desimal memudahkan perhitungan matematis seperti rata-rata, tren, dan komponen seasonal. Sebagai contoh, durasi Record No. 1 (0:18:13 = 18 menit 13 detik) menjadi 0,303611 jam; Record No. 2 (0:18:56) menjadi 0,315556 jam. Seluruh 97 record dari data seeder PerbaikanMeteranKelompok1BaharuddinMallombasiSeeder dikonversi dengan cara yang sama sebelum dimasukkan ke dalam model.</p>
   </div>
 
   <div class="legend">
@@ -856,7 +856,7 @@
 
   <div class="explain-box">
     <strong>Penjelasan Nilai:</strong>
-    <p>Record No. 79 adalah data testing pertama (9/3/2025, BAHARUDDIN). Error negatif berarti model memprediksi durasi lebih lama daripada aktual (overprediction). APE per record ini adalah salah satu dari 19 nilai APE yang dijumlahkan lalu dibagi 19 untuk memperoleh MAPE. Nilai APE Record No. 79 ikut menyumbang ke MAPE akhir <span class="mape-dynamic">—</span>%. Meskipun pada record ini error bisa positif atau negatif, rata-rata kesalahan relatif (MAPE) tetap rendah sehingga model dinilai sangat baik.</p>
+    <p>Record No. 79 adalah data testing pertama (<span id="ex79-tgl-para">—</span>, <span id="ex79-nama-para">—</span>). Error negatif berarti model memprediksi durasi lebih lama daripada aktual (overprediction). APE per record ini adalah salah satu dari 19 nilai APE yang dijumlahkan lalu dibagi 19 untuk memperoleh MAPE. Nilai APE Record No. 79 ikut menyumbang ke MAPE akhir <span class="mape-dynamic">—</span>%. Meskipun pada record ini error bisa positif atau negatif, rata-rata kesalahan relatif (MAPE) tetap rendah sehingga model dinilai sangat baik.</p>
   </div>
 
   <h3 class="sub-title">Prediksi Durasi Record Berikutnya (F₉₈)</h3>
@@ -869,7 +869,13 @@
     <div class="step-title">Rumus</div>
     <div class="formula-box" style="margin:0;">
       <div class="formula-title">F₉₈ = L₉₇ + T₉₇ + S₉₇</div>
-      <div class="formula-line">F₉₈ = <span id="pred-next-L97">—</span> + <span id="pred-next-T97">—</span> + <span id="pred-next-S97">—</span> = <span class="result" id="pred-next-jam">—</span> jam</div>
+    </div>
+  </div>
+  <div class="step-box">
+    <div class="step-title">Substitusi Nilai</div>
+    <div class="formula-box" style="margin:0;">
+      <div class="formula-line">F₉₈ = <span id="pred-next-L97">—</span> + <span id="pred-next-T97">—</span> + (<span id="pred-next-S97-bracket">—</span>)</div>
+      <div class="formula-line">F₉₈ ≈ <span class="result" id="pred-next-jam">—</span> jam</div>
     </div>
   </div>
   <div class="step-box">
@@ -921,6 +927,9 @@
       </thead>
       <tbody id="tbody-hw"></tbody>
     </table>
+  </div>
+  <div style="margin-top:12px;">
+    <button type="button" id="btn-export-excel-hw" class="btn-excel">Simpan ke Excel (Tabel Holt-Winters)</button>
   </div>
 </div>
 
@@ -1185,8 +1194,18 @@ function hariFromTgl(mdy) {
   return HARI[new Date(y, m - 1, d).getDay()];
 }
 
-// 97 record: [tgl, mulai, selesai, yt]
-const SEEDER_RECORDS = [
+// Konversi durasi (Waktu Selesai − Waktu Mulai) ke jam desimal: Jam + (Menit/60) + (Detik/3600)
+function parseTimeToSeconds(hhmmss) {
+  const p = (hhmmss || '').trim().split(':').map(Number);
+  return (p[0] || 0) * 3600 + (p[1] || 0) * 60 + (p[2] || 0);
+}
+function durationDecimalHours(start, end) {
+  const sec = parseTimeToSeconds(end) - parseTimeToSeconds(start);
+  return Math.round((sec / 3600) * 1e6) / 1e6;
+}
+
+// 97 record: [tgl, mulai, selesai, yt] — yt diperbaiki dari durasi (selesai − mulai) ke jam desimal
+const SEEDER_RECORDS_RAW = [
   ['1/1/2025','08:19:22','08:37:35',0.303617],['1/1/2025','14:44:23','15:03:19',0.315617],['1/10/2025','10:24:52','10:44:31',0.327617],['1/17/2025','08:43:53','09:03:40',0.329617],['1/20/2025','11:22:34','11:43:04',0.341617],
   ['2/4/2025','17:40:13','18:00:50',0.343617],['2/7/2025','16:56:38','17:17:58',0.355617],['2/10/2025','08:34:23','08:56:26',0.367617],['2/10/2025','09:22:38','09:44:49',0.369617],['2/13/2025','08:35:20','08:58:14',0.381617],['2/13/2025','09:12:29','09:35:30',0.383617],['2/16/2025','08:26:10','08:44:37',0.307617],['2/23/2025','16:08:50','16:28:01',0.319617],['2/23/2025','18:04:03','18:23:21',0.321617],
   ['3/1/2025','10:03:34','10:23:35',0.333617],['3/4/2025','01:13:33','01:33:41',0.335617],['3/4/2025','12:58:35','13:19:26',0.347617],['3/4/2025','19:41:06','20:02:41',0.359617],['3/10/2025','14:06:42','14:28:24',0.361617],['3/13/2025','10:50:32','11:12:57',0.373617],['3/17/2025','01:09:53','01:32:25',0.375617],['3/17/2025','10:47:47','11:11:02',0.387617],['3/17/2025','15:57:31','16:16:13',0.311617],['3/17/2025','20:48:17','21:07:06',0.313617],['3/20/2025','20:32:11','20:51:43',0.325617],['3/23/2025','19:56:05','20:15:44',0.327617],['3/29/2025','13:55:07','14:15:30',0.339617],
@@ -1197,6 +1216,8 @@ const SEEDER_RECORDS = [
   ['8/12/2025','15:45:19','16:06:10',0.347617],['8/12/2025','09:36:01','09:57:36',0.359617],['8/15/2025','12:18:41','12:40:23',0.361617],['8/15/2025','14:32:17','14:54:42',0.373617],['8/18/2025','15:30:52','15:53:24',0.375617],['8/21/2025','09:12:44','09:35:59',0.387617],['8/27/2025','10:28:46','10:47:28',0.311617],['8/30/2025','16:25:47','16:44:36',0.313617],
   ['9/3/2025','07:52:51','08:12:23',0.325617],['9/12/2025','12:08:38','12:28:17',0.327617],['9/21/2025','12:36:39','12:57:02',0.339617],['9/27/2025','08:24:25','08:45:31',0.351617],['9/27/2025','15:09:54','15:31:07',0.353617],['10/10/2025','16:54:39','17:16:35',0.365617],['10/16/2025','13:38:57','14:01:00',0.367617],['10/19/2025','10:06:50','10:29:37',0.379617],['10/22/2025','09:10:53','09:34:23',0.391617],['10/22/2025','09:13:14','09:31:34',0.305617],['10/25/2025','15:16:22','15:35:25',0.317617],['11/12/2025','09:20:56','09:40:07',0.319617],['11/12/2025','09:33:10','09:53:04',0.331617],['12/12/2025','12:15:28','12:36:05',0.343617],['12/18/2025','07:22:43','07:43:27',0.345617],['12/18/2025','13:03:18','13:24:45',0.357617],['12/21/2025','09:13:36','09:35:11',0.359617],['12/27/2025','15:12:47','15:35:05',0.371617]
 ];
+// Yₜ (jam desimal) dihitung dari durasi: (Waktu Selesai − Waktu Mulai) → jam desimal
+const SEEDER_RECORDS = SEEDER_RECORDS_RAW.map(r => [r[0], r[1], r[2], durationDecimalHours(r[1], r[2])]);
 
 // Holt-Winters (sesuai PrediksiController: α=0,3 β=0,4 γ=0,1, inisialisasi L0 T0 S0)
 const data = SEEDER_RECORDS.map(r => r[3]);
@@ -1397,6 +1418,7 @@ function setEl(id, text) { var el = document.getElementById(id); if (el) el.text
 setEl('pred-next-L97', fmt(L97));
 setEl('pred-next-T97', fmt(T97));
 setEl('pred-next-S97', fmt(S97));
+setEl('pred-next-S97-bracket', fmt(S97)); // S₉₇ dalam kurung (boleh negatif, mis. −0,016499)
 setEl('pred-next-jam', fmt(F98));
 setEl('pred-next-menit', fmt(pred98Menit, 2) + ' menit');
 setEl('pred-next-jam-konv', fmt(F98));
@@ -1480,6 +1502,26 @@ hwData.forEach(r => {
   tbodyHW.appendChild(tr);
 });
 
+// ---- Export Excel: Tabel Holt-Winters (No, Tanggal, Yₜ Jam, Yₜ Menit, Lₜ, Tₜ, Sₜ, Fₜ Jam, Fₜ Menit, Status) ----
+(function() {
+  var btn = document.getElementById('btn-export-excel-hw');
+  if (!btn || typeof XLSX === 'undefined') return;
+  btn.onclick = function() {
+    var headers = ['No', 'Tanggal', 'Yₜ (Jam)', 'Yₜ (Menit)', 'Lₜ', 'Tₜ', 'Sₜ', 'Fₜ (Jam)', 'Fₜ (Menit)', 'Status'];
+    var rows = hwData.map(function(r) {
+      var ftJam = r.ft !== null ? parseFloat(r.ft.toFixed(6)) : '';
+      var ftMin = r.ft !== null ? parseFloat((r.ft * 60).toFixed(4)) : '';
+      return [r.no, r.tgl, parseFloat(r.yt.toFixed(6)), parseFloat((r.yt * 60).toFixed(2)), parseFloat(r.lt.toFixed(6)), parseFloat(r.tt.toFixed(6)), parseFloat(r.st.toFixed(6)), ftJam, ftMin, r.status];
+    });
+    var aoa = [headers].concat(rows);
+    var ws = XLSX.utils.aoa_to_sheet(aoa);
+    var wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Holt-Winters');
+    var fn = 'tabel_holt_winters_' + new Date().toISOString().slice(0, 10) + '.xlsx';
+    XLSX.writeFile(wb, fn);
+  };
+})();
+
 // ---- TABLE 3: APE (Langkah 1 — No, Hari, Tanggal, APE, Kumulatif) ----
 const tbodyAPE = document.getElementById('tbody-ape');
 let cumulative = 0;
@@ -1524,6 +1566,8 @@ const selisihMenit79 = Math.round(absErr79 * 60 * 100) / 100;
 function setEl(id, text) { const el = document.getElementById(id); if (el) el.textContent = text; }
 setEl('ex79-hari', r79.hari);
 setEl('ex79-tgl', r79.tgl);
+setEl('ex79-tgl-para', r79.tgl);
+setEl('ex79-nama-para', r79.nama);
 setEl('ex79-Y79-desc', fmt(Y79));
 setEl('ex79-F79-desc', fmt(F79));
 setEl('ex79-Y79-err', fmt(Y79));

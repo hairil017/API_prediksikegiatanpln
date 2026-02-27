@@ -31,4 +31,13 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | API Holt-Winters (Triple Exponential Smoothing)
+    |--------------------------------------------------------------------------
+    | URL API perhitungan Holt-Winters (dipindahkan ke proyek terpisah).
+    | Contoh: http://localhost/API_Holt-Winters
+    */
+    'holt_winters_api' => env('HOLT_WINTERS_API_URL', 'http://localhost/API_Holt-Winters'),
+
 ];

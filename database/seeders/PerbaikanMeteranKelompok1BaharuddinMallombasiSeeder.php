@@ -113,9 +113,9 @@ class PerbaikanMeteranKelompok1BaharuddinMallombasiSeeder extends Seeder
         ['11/12/2025', '09:33:10', '09:53:04', 0.331617, 'Kampung Parang Galesong', '09:13:10'],
         ['12/12/2025', '12:15:28', '12:36:05', 0.343617, 'Desa Tamalate', '11:55:28'],
         ['12/18/2025', '07:22:43', '07:43:27', 0.345617, 'Jl. Sawi (depan rumah Ato Timung)', '07:02:43'],
-        ['12/18/2025', '13:03:18', '13:24:45', 0.357617, 'Kompleks Takalar Kawari Desa Makkalompo', '12:43:18'],
-        ['12/21/2025', '09:13:36', '09:35:11', 0.359617, 'BONTOLOE', '08:53:36'],
-        ['12/27/2025', '15:12:47', '15:35:05', 0.373117, 'KAMPUNG BERU GALESONG KOTA', '14:52:47'],
+        ['12/18/2025', '13:03:18', '13:24:45', 0.3555, 'Kompleks Takalar Kawari Desa Makkalompo', '12:43:18'],
+        ['12/21/2025', '09:13:36', '09:35:11', 0.3595, 'BONTOLOE', '08:53:36'],
+        ['12/27/2025', '15:12:47', '15:35:05', 0.3726, 'KAMPUNG BERU GALESONG KOTA', '14:52:47'],
     ];
 
     /** Tanggal manual dalam format m/d/y (mis. 1/10/2025 = 10 Januari 2025) */
